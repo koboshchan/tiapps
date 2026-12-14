@@ -2,6 +2,7 @@
 #include "ui.h"
 #include "expr.h"
 #include "solve.h"
+#include "native.h"
 #include <graphx.h>
 #include <math.h>
 #include <stdio.h>
@@ -260,8 +261,12 @@ static void edit_functions(void){
         for(i=0;i<3;i++){sprintf(labels[i],"Y%d %s %.39s",i+1,enabled[i]?"on ":"off",equations[i]);items[i]=labels[i];}
         choice=menu("FUNCTIONS",items,3,choice,"ENTER edit   CLEAR back");
         if(choice<0)break;selected=choice;
-        if(edit("EDIT FUNCTION",equations[choice],EXPR_TEXT)){
-            enabled[choice]=equations[choice][0]&&expr_compile(&funcs[choice],equations[choice]);
+        char draft[EXPR_TEXT+1],title[26];strcpy(draft,equations[choice]);sprintf(title,"Y%d (ENTER saves OS Y=)",choice+1);
+        if(edit(title,draft,EXPR_TEXT)){
+            if(strchr(draft,'=')){note("FUNCTION REQUIRED","Use an expression, without equals.");continue;}
+            if(!native_save_y(choice)){note("SAVE NOT VERIFIED","Check OS Y= before continuing.");continue;}
+            strcpy(equations[choice],draft);
+            enabled[choice]=draft[0]&&expr_compile(&funcs[choice],draft);
         }
     }exact_trace=false;rebuild(true);
 }
@@ -382,9 +387,13 @@ static void window(void){
     cx=(a+b)/2;cy=(c+d)/2;spanx=b-a;spany=d-c;exact_trace=false;rebuild(true);
 }
 int main(void){
-    int i;bool running=true;
-    for(i=0;i<3;i++)if(enabled[i])expr_compile(&funcs[i],equations[i]);
-    ui_begin();rebuild(true);
+    int i;bool running=true,unsupported=false;
+    for(i=0;i<3;i++){
+        bool loaded=native_load_y(i,equations[i],sizeof(equations[i]));
+        enabled[i]=loaded&&equations[i][0]&&expr_compile(&funcs[i],equations[i]);
+        if(!loaded||(equations[i][0]&&!enabled[i])){unsupported=true;equations[i][0]=0;}
+    }
+    ui_begin();if(unsupported)note("OS Y= INPUT","Unsupported Y1-Y3 skipped, not changed.");rebuild(true);
     while(running){
         int k=key(),d=held_pixels();
         if(!k)continue;

@@ -45,6 +45,7 @@ static bool atom(Parser *p){
     if(isdigit((unsigned char)*p->p)||*p->p=='.'){
         p->nesting--;return number_token(p);
     }
+    if(*p->p>='A'&&*p->p<='Z'){int v=*p->p++-'A';p->nesting--;return emit(p,E_VAR,0,v);}
     if(isalpha((unsigned char)*p->p)){
         while(isalpha((unsigned char)*p->p)){
             if(n>=11)return fail(p);name[n++]=tolower((unsigned char)*p->p++);
@@ -52,6 +53,10 @@ static bool atom(Parser *p){
         p->nesting--;
         if(n==1){if(name[0]=='e')return emit(p,E_NUM,2.71828182846f,0);return emit(p,E_VAR,0,name[0]-'a');}
         if(!strcmp(name,"pi"))return emit(p,E_NUM,3.14159265359f,0);
+        if(!strcmp(name,"asin"))op=E_ASIN;
+        if(!strcmp(name,"acos"))op=E_ACOS;
+        if(!strcmp(name,"atan"))op=E_ATAN;
+        if(!strcmp(name,"cbrt"))op=E_CBRT;
         if(!strcmp(name,"sin"))op=E_SIN;
         if(!strcmp(name,"cos"))op=E_COS;
         if(!strcmp(name,"tan"))op=E_TAN;
@@ -125,6 +130,8 @@ float expr_eval(const Expr *e,const float vars[26]){
         case E_NEG:a=-a;break;case E_SIN:a=sinf(a);break;case E_COS:a=cosf(a);break;
         case E_TAN:{float c=cosf(a);a=fabsf(c)<1e-6f?NAN:sinf(a)/c;break;}case E_SQRT:a=a<0?NAN:sqrtf(a);break;case E_LN:a=a<=0?NAN:logf(a);break;
         case E_LOG:a=a<=0?NAN:log10f(a);break;case E_ABS:a=fabsf(a);break;case E_EXP:a=expf(a);break;
+        case E_ASIN:a=fabsf(a)>1?NAN:asinf(a);break;case E_ACOS:a=fabsf(a)>1?NAN:acosf(a);break;
+        case E_ATAN:a=atanf(a);break;case E_CBRT:a=cbrtf(a);break;
         case E_SQUARE:a*=a;break;case E_CUBE:a=a*a*a;break;
         }s[n-1]=a;
     }return s[0];

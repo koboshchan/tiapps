@@ -182,10 +182,10 @@ int main(void){
         if(k==kb_KeyClear||k==kb_KeyMode)running=false;
         else if(k==kb_KeyUp){selection=(selection+5)%6;dirty=true;}
         else if(k==kb_KeyDown){selection=(selection+1)%6;dirty=true;}
-        else if(k==kb_KeyYequ){edit("EQUATION (STO INSERTS =)",equation,EXPR_TEXT);find_variables();dirty=true;}
+        else if(k==kb_KeyYequ){edit("EQUATION",equation,EXPR_TEXT);find_variables();dirty=true;}
         else if(k==kb_KeyEnter){
             if(selection==0)solve_equation();
-            if(selection==1){edit("EQUATION (STO INSERTS =)",equation,EXPR_TEXT);find_variables();}
+            if(selection==1){edit("EQUATION",equation,EXPR_TEXT);find_variables();}
             if(selection==2){
                 static const char*const opts[]={"Choose unknown variable","Set given values"};
                 int choice=menu("VARIABLES",opts,2,0,NULL);if(choice>=0)parameters(choice==0);

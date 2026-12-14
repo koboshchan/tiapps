@@ -5,6 +5,7 @@ A standalone equation solver for the TI-84 Plus CE. Solve for a variable with gi
 ![SOLVE running in CEmu](screenshots/solve.png)
 ![Quadratic formula view](screenshots/quadratic.png)
 ![Linear system](screenshots/system.png)
+![Native TI token input](screenshots/native-solve.png)
 
 These are CEmu captures, not photographs of the calculator.
 
@@ -27,14 +28,16 @@ Enter an equation such as `x^2+3x=7`, select the target variable, and enter the 
 | Key | Action |
 | --- | --- |
 | ENTER | Confirm input or open the selected item |
-| STO | Insert an equals sign |
+| 2nd MATH, then 1 | Insert an equals sign |
 | X,T | Insert x |
 | ALPHA + letter | Insert a variable |
-| MATH | Open input symbols or the polynomial form view |
+| MATH | Native math menu while editing, polynomial form in results |
 | Up / down | Navigate or scroll root lists |
-| DEL | Erase a character |
+| DEL | Delete the token under the cursor |
 | CLEAR | Clear the editor or return from a result |
-| MODE | Cancel editing |
+| 2nd MODE | Cancel editing without saving |
+
+Input uses native TI key-to-token conversion and OS menus in a bounded Classic editor. It is not the full MathPrint editor. SOLVE does not write OS Y= equations.
 
 Functions use radians. Numerical search samples 512 intervals, may miss closely spaced roots, and returns at most 24 roots. Narrow the interval when investigating. Arithmetic uses single-precision floats with six significant display digits. Formula displays are not arbitrary-precision symbolic algebra.
 

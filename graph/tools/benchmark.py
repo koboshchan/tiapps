@@ -7,7 +7,7 @@ out=ROOT/'dist/benchmark';(out/'src').mkdir(parents=True,exist_ok=True)
 for f in (ROOT/'src').iterdir():
  if f.name not in ['solverui.c','graph.c']:shutil.copy(f,out/'src'/f.name)
 shutil.copy(ROOT/'src/graph.c',out/'src/graph.inc')
-(out/'makefile').write_text('NAME = BENCH\nCOMPRESSED = NO\nARCHIVED = YES\nCFLAGS = -Wall -Oz\ninclude $(shell cedev-config --makefile)\n')
+(out/'makefile').write_text('NAME = BENCH\nCOMPRESSED = NO\nARCHIVED = YES\nBSSHEAP_LOW = 0xD09466\nCFLAGS = -Wall -Oz\ninclude $(shell cedev-config --makefile)\n')
 (out/'src/main.c').write_text(r'''
 #define main graph_original_main
 #include "graph.inc"

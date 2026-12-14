@@ -1,5 +1,6 @@
 #include "ui.h"
 #include "expr.h"
+#include "native.h"
 #include <graphx.h>
 #include <math.h>
 #include <stdio.h>
@@ -163,7 +164,7 @@ static bool edit_impl(const char *title,char *value,int max,bool literal){
         }else if(t){strcpy(err,"Expression is full");dirty=true;}
     }
 }
-bool edit(const char *title,char *value,int max){return edit_impl(title,value,max,false);}
+bool edit(const char *title,char *value,int max){return native_edit(title,value,max);}
 bool edit_text(const char *title,char *value,int max){return edit_impl(title,value,max,true);}
 bool number(const char *title,float *v){
     char s[EXPR_TEXT+1];Expr e;float vars[26]={0},r;

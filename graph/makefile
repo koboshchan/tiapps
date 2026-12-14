@@ -3,6 +3,8 @@ NAME = $(APP)
 DESCRIPTION = "Fast graphs and equation tools"
 COMPRESSED = NO
 ARCHIVED = YES
+# Leave native OS text, menu and command pixel-shadow buffers untouched.
+BSSHEAP_LOW = 0xD09466
 CFLAGS = -Wall -Wextra -Oz
 ifeq ($(APP),SOLVE)
 CFLAGS += -DBUILD_SOLVE
