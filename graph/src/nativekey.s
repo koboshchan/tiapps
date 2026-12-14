@@ -9,11 +9,7 @@ _native_read_key:
  push ix
  ld iy, 0xD00080
 .L.key:
- call 0x0208B0 ; CursorOn
  call 0x020D8C ; GetKey
- push af
- call 0x0208A8 ; CursorOff
- pop af
  ld (_native_last_os_key), a
  call 0x0208BC ; PullDownChk
  jr c, .L.menu
@@ -46,11 +42,16 @@ _native_read_key:
  cp a, 0x09 ; CLEAR after a menu needs a fresh editor redraw
  jr z, .L.redraw
  cp a, 0x40
- jr nz, .L.key
+ jr nz, .L.menukey
 .L.redraw:
  xor a, a
 .L.control:
  ld hl, 0
+ ld l, a
+ pop ix
+ ret
+.L.menukey:
+ ld hl, 0x20000
  ld l, a
  pop ix
  ret

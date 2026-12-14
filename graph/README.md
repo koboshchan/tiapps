@@ -5,7 +5,9 @@ Plot up to three functions on a TI-84 Plus CE. Pan, zoom, trace, inspect zeros a
 ![GRAPH running in CEmu](docs/screenshots/graph.png)
 ![Tracing a function](docs/screenshots/trace.png)
 ![Optional labels](docs/screenshots/labels.png)
-![Native TI token input](docs/screenshots/native-editor.png)
+![MathPrint-style fraction editor](docs/screenshots/mathprint-fraction.png)
+![MathPrint-style exponent editor](docs/screenshots/mathprint-exponent.png)
+![MathPrint-style square-root editor](docs/screenshots/mathprint-radical.png)
 
 These are CEmu captures, not photographs of the calculator.
 
@@ -37,9 +39,13 @@ If the calculator reports a missing shared library, transfer the files in `asset
 | STAT | Toggle the function legend |
 | CLEAR | Leave tracing, then exit |
 
-Equation input uses native TI keys, math menus, and the Classic token font, with a bounded safe editor rather than the full MathPrint editor. Use 2nd MATH, then 1, for equals. Arrows move by token, DEL deletes under the cursor, and 2nd MODE cancels.
+## Structured equation editor
 
-GRAPH reads OS Y1 through Y3 on launch. ENTER in a function edit saves that specific OS equation. Other Y variables are unchanged; unsupported equations are skipped without modifying them. Use the built-in Y= editor outside GRAPH for full MathPrint input.
+GRAPH uses a custom, bounded 2D MathPrint-style editor. It accepts native TI tokens, uses OS math menus and safe OS font calls, but does not enter or hand off to the OS MathPrint editor; no TI ROM code or native OS font bitmaps are bundled. Press ALPHA, then Y=, and choose item 1 for a fraction. The / key wraps the previous operand into a fraction, ^ inserts a power, and 2nd + x² inserts a square-root template. Arrows navigate the 2D structure. Editing starts in overwrite mode; 2nd + DEL toggles insert mode. DEL follows TI-style leaf and template deletion. CLEAR clears the current leaf first, then the whole expression. A right parenthesis exits a square-root or power when no parenthesis is open. ENTER validates and saves; 2nd + MODE cancels. 2nd MATH then 1 inserts equals, X,T inserts Cartesian X, and ALPHA keys insert variables.
+
+The editor allows 96 nodes, depth 6, and at most four nested fractions. Input is limited to 120 token bytes and 120 expanded parser characters. Unsupported OS commands and tokens are rejected by the app's parser; input is never passed to arbitrary OS evaluation.
+
+GRAPH reads OS Y1 through Y3 on launch. ENTER in a function edit saves that specific OS equation. Other Y variables are unchanged; unsupported equations are skipped without modifying them.
 
 Functions use radians. Settings and annotations last only for the current session. Calculations use single-precision floats; numerical analysis can miss roots and extrema.
 
@@ -56,8 +62,10 @@ cc -std=c11 -Wall -Wextra -fsanitize=address,undefined -g tests/stress.c src/exp
 /tmp/tiapps-stress
 cc -std=c11 -Wall -Wextra -fsanitize=address,undefined -g tests/test_tokens.c src/tokens.c src/expr.c -lm -o /tmp/tiapps-tokens
 /tmp/tiapps-tokens
+cc tests/test_mp.c src/mp.c src/tokens.c src/expr.c -lm -o /tmp/tiapps-mp
+/tmp/tiapps-mp
 ```
 
-The [full guide](GUIDE.md) covers expression input, limitations, native eZ80 tests, and emulator benchmarks. Emulator tools require Pillow and explicit `CEMU_HEADLESS` and `CEMU_STATE` paths to your own compatible launcher and calculator state. No ROM or state is included.
+The [full guide](GUIDE.md) covers expression input, limits, native eZ80 tests, and emulator benchmarks. The recorded MathPrint model run covered 924,266 AddressSanitizer and UndefinedBehaviorSanitizer checks; an independent 12,000-case grammar and semantic round-trip suite passed. Eight CEmu fixtures matched the native editor on noncursor pixels after alignment, with cursor-blink reference pixels excluded. This is not a general pixel-perfect guarantee, and vertical scrolling was not exercised because the deepest legal tested expression fit the 187-pixel viewport. Emulator tools require Pillow and explicit `CEMU_HEADLESS` and `CEMU_STATE` paths to your own compatible launcher and calculator state. No ROM or state is included.
 
 Original code is [MIT licensed](../LICENSE). Font and runtime [notices](../THIRD_PARTY.md) are preserved.
