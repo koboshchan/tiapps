@@ -1,0 +1,9 @@
+**/.venv/
+**/.emulator/
+**/bin/
+**/obj/
+**/dist/
+**/__pycache__/
+*.pyc
+*.ce
+.DS_Store
