@@ -1,0 +1,9 @@
+obj/
+bin/
+dist/
+*.ce
+*.rom
+*.bmp
+__pycache__/
+
+/screenshots/

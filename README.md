@@ -5,12 +5,15 @@ Small apps for the TI-84 Plus CE.
 | App | What it does | Status |
 | --- | --- | --- |
 | [CE Notes](cenotes/) | Read Markdown notes, code, equations, tables, and plots offline. | Available, build from source |
-| [Graph](graph/) | Interactive function plotting and tracing. | In development |
-| [Solve](solve/) | Equation solving with the same expression engine. | In development |
+| [Graph](graph/) | Interactive function plotting and tracing. | Available, build from source |
+| [Solve](solve/) | Equation solving with the same expression engine. | Available, build from source |
 
-Each app folder documents its build, controls, and transfer steps. CE Notes includes build and TI Connect CE packaging instructions. Graph and Solve are still being assembled; their folders are placeholders, not downloads.
+Each app folder documents its build, controls, screenshots, and TI Connect CE transfer steps. GRAPH and SOLVE share source in `graph/`, but run independently on the calculator.
 
 ![CE Notes running in CEmu](cenotes/screenshots/release/01-library.png)
+
+![GRAPH running in CEmu](graph/docs/screenshots/graph.png)
+![SOLVE running in CEmu](solve/screenshots/solve.png)
 
 ## License
 

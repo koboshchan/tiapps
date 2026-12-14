@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+from emulator import Emulator,ROOT
+def graph():
+ e=Emulator(ROOT/'screenshots/graph')
+ try:
+  e.launch(ROOT/'bin/GRAPH.8xp');e.key('enter',wait=10000);e.shot('01-main')
+  e.key('right',hold=1200,wait=3000);e.shot('02-pan')
+  e.key('add',wait=5000);e.shot('03-zoom')
+  e.key('trace');e.key('right',hold=500);e.shot('04-trace')
+  e.key('enter');e.shot('05-analysis-menu')
+  e.key('enter',wait=25000);e.shot('06-zeros')
+  e.key('enter');e.shot('07-zero-point')
+  e.key('mode');e.key('down');e.key('down');e.key('down');e.key('enter');e.shot('08-table')
+  e.key('clear');e.key('y=');e.shot('09-functions')
+  e.key('enter');e.shot('10-editor')
+  e.key('clear')
+  for k in ['sin','lparen','x','rparen']:pass
+  for k in ['xtn','pow','2','add','3','xtn']:e.key(k)
+  e.shot('11-entered-expression')
+  e.key('enter');e.key('clear',wait=7000);e.shot('12-new-function')
+  e.key('clear');e.key('clear');e.shot('13-exit')
+ finally:e.close()
+def solve():
+ e=Emulator(ROOT/'screenshots/solve')
+ try:
+  e.launch(ROOT/'bin/SOLVE.8xp');e.key('enter',wait=8000);e.shot('01-main')
+  e.key('enter',wait=15000);e.shot('02-roots')
+  e.key('math');e.shot('03-exact-form')
+  e.key('clear');e.key('clear')
+  for k in ['down']*4+['enter']:e.key(k)
+  e.shot('04-system2')
+  e.key('trace',wait=6000);e.shot('05-system2-result')
+  e.key('clear');e.key('clear')
+  e.key('down');e.key('enter');e.shot('06-system3')
+  e.key('trace',wait=6000);e.shot('07-system3-result')
+  e.key('clear');e.key('clear');e.key('y=');e.shot('08-equation-editor')
+  e.key('clear')
+  for k in ['sin','xtn','rpar','sto','0']:e.key(k)
+  e.shot('09-numeric-equation')
+  e.key('enter')
+  for _ in range(5):e.key('up')
+  e.key('enter',wait=120000);e.shot('10-numeric-roots')
+  e.key('clear');e.key('y=');e.key('clear')
+  for k in ['xtn','pow','3','sub','xtn','sto','0']:e.key(k)
+  e.key('enter');e.key('enter',wait=20000);e.shot('11-cubic-roots')
+  e.key('math');e.shot('12-cubic-form')
+  e.key('clear');e.key('clear');e.key('clear');e.shot('13-exit')
+ finally:e.close()
+if __name__=='__main__':
+ import sys
+ (graph if len(sys.argv)<2 or sys.argv[1]=='graph' else solve)()
