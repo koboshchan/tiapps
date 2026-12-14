@@ -1,0 +1,14 @@
+.venv/
+.emulator/
+bin/
+obj/
+dist/
+__pycache__/
+*.bmp
+*.ce
+
+# Exploratory emulator captures stay local; release PNGs are tracked.
+/screenshots/*.png
+/screenshots/final/
+/screenshots/verified/
+/screenshots/release/*.log
