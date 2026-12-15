@@ -47,6 +47,6 @@ Functions use radians. Numerical search samples 512 intervals, may miss closely 
 
 The makefile delegates to [graph/](../graph/), then copies the result to `solve/bin/SOLVE.8xp`. Both independent calculator programs share one expression engine, avoiding duplicate source.
 
-See the [full guide](../graph/GUIDE.md) for supported expressions and the [test commands](../graph/README.md#source-and-tests) for host and native checks.
+See the [full guide](../graph/GUIDE.md) for supported expressions, [editor-polish-qa.md](../graph/docs/editor-polish-qa.md) for the MathPrint editor redraw and input polish QA (canonical `cegraph` commit `c079414`), and the [test commands](../graph/README.md#source-and-tests) for host and native checks.
 
 Original code is [MIT licensed](../LICENSE). Font and runtime [notices](../THIRD_PARTY.md) are preserved.

@@ -62,10 +62,13 @@ cc -std=c11 -Wall -Wextra -fsanitize=address,undefined -g tests/stress.c src/exp
 /tmp/tiapps-stress
 cc -std=c11 -Wall -Wextra -fsanitize=address,undefined -g tests/test_tokens.c src/tokens.c src/expr.c -lm -o /tmp/tiapps-tokens
 /tmp/tiapps-tokens
-cc tests/test_mp.c src/mp.c src/tokens.c src/expr.c -lm -o /tmp/tiapps-mp
+cc -fsanitize=address,undefined -g tests/test_mp.c src/mp.c src/tokens.c src/expr.c -lm -o /tmp/tiapps-mp
 /tmp/tiapps-mp
+# On Linux (maps 0xD40000 for simulated CE LCD VRAM):
+cc -g -O1 -fno-omit-frame-pointer -fsanitize=address,undefined -Itests/renderer_stubs tests/test_mprender.c src/mprender.c src/mp.c src/tokens.c src/expr.c -lm -o /tmp/tiapps-mprender
+/tmp/tiapps-mprender
 ```
 
-The [full guide](GUIDE.md) covers expression input, limits, native eZ80 tests, and emulator benchmarks. The recorded MathPrint model run covered 924,266 AddressSanitizer and UndefinedBehaviorSanitizer checks; an independent 12,000-case grammar and semantic round-trip suite passed. Eight CEmu fixtures matched the native editor on noncursor pixels after alignment, with cursor-blink reference pixels excluded. This is not a general pixel-perfect guarantee, and vertical scrolling was not exercised because the deepest legal tested expression fit the 187-pixel viewport. Emulator tools require Pillow and explicit `CEMU_HEADLESS` and `CEMU_STATE` paths to your own compatible launcher and calculator state. No ROM or state is included.
+The [full guide](GUIDE.md) covers expression input, limits, native eZ80 tests, and emulator benchmarks, and [docs/editor-polish-qa.md](docs/editor-polish-qa.md) records the MathPrint editor redraw/input polish QA (canonical `cegraph` commit `c079414`). Host sanitizer checks pass 105 core checks, 1,162 token checks plus 100,000 malformed token inputs, 924,266 expression model checks, 5,276 deterministic incremental/full-frame renderer checks, and the parser/system/format stress fixtures. In the validated 48 MHz panel-accurate CEmu setup, `tools/check_editor_pixels.py` reports zero raw and zero noncursor differences across all eight fixed-origin equation fixtures, and simulated append latency is 58/56/88 ms at 1/10/30 existing digits (CEmu-only measurements, not a general hardware guarantee). Emulator tools require Pillow and explicit `CEMU_HEADLESS` and `CEMU_STATE` paths to your own compatible launcher and calculator state. No ROM, private state, or native screenshots are included.
 
 Original code is [MIT licensed](../LICENSE). Font and runtime [notices](../THIRD_PARTY.md) are preserved.

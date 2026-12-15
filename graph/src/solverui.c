@@ -1,3 +1,4 @@
+#include "native.h"
 #ifdef BUILD_SOLVE
 #include "ui.h"
 #include "expr.h"
@@ -164,6 +165,7 @@ static void range(void){
     lower=a;upper=b;
 }
 int main(void){
+    native_prepare();
     int selection=0;bool dirty=true,running=true;find_variables();ui_begin();
     while(running){
         if(dirty){

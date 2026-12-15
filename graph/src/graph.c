@@ -387,6 +387,7 @@ static void window(void){
     cx=(a+b)/2;cy=(c+d)/2;spanx=b-a;spany=d-c;exact_trace=false;rebuild(true);
 }
 int main(void){
+    native_prepare();
     int i;bool running=true,unsupported=false;
     for(i=0;i<3;i++){
         bool loaded=native_load_y(i,equations[i],sizeof(equations[i]));

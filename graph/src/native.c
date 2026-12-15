@@ -5,6 +5,7 @@
 #include "mprender.h"
 #include <fileioc.h>
 #include <ti/screen.h>
+#include <ti/error.h>
 #include <ti/getkey.h>
 #include <ti/flags.h>
 #include <ti/vars.h>
@@ -15,6 +16,10 @@
 #endif
 #include <string.h>
 extern uint24_t native_read_key(void);
+extern void native_cleanup_hook(void);
+uint24_t native_saved_csc_hook;
+bool native_owns_csc_hook;
+bool native_menu_redraw;
 uint8_t native_last_os_key=0;
 #ifdef NATIVE_DEBUG
 static uint24_t last_native_key;
@@ -35,15 +40,25 @@ bool native_save_y(int i){
  return saved&&saved->len==accepted_size&&!memcmp(saved->data,accepted,accepted_size);
 }
 static Mp mp;
+static bool editor_full;
+static bool editor_ins;
+static char editor_error[50];
 static void editor_draw(const char *title,const char *err,bool insert){
- os_ClrHomeFull();
+ bool chrome=editor_full||editor_ins!=insert||strcmp(editor_error,err?err:"");
+ if(chrome){os_ClrHomeFull();mp_reset_frame();}
  os_SetDrawFGColor(0);os_SetDrawBGColor(0xFFFF);
  os_FontSelect(os_SmallFont);
+ if(chrome){
  os_FontDrawText(title,2,24);
  {char st[44];strcpy(st,insert?"INS ":"OVR ");strcat(st,"ENTER save  MODE back  2nd DEL toggle");
   os_FontDrawText(err&&err[0]?err:st,2,227);}
+ strcpy(editor_error,err?err:"");editor_ins=insert;editor_full=false;
+ }
  mp_render(&mp,insert);
  os_SetCursorPos(9,25);
+}
+void native_prepare(void){
+ os_SetDrawFGColor(0);os_SetDrawBGColor(0xFFFF);mp_prepare_fonts();os_ClrHomeFull();
 }
 bool native_edit(const char *title,char *value,int max){
  uint8_t input[TOKEN_CAP];size_t n=0;bool ok=false,insert=false,locked=false;
@@ -59,11 +74,16 @@ bool native_edit(const char *title,char *value,int max){
  os_EnableHomeTextBuffer();os_ResetFlagBits((OS_FLAGS_MATHPRINT<<8)|(1<<OS_FLAGS_MATHPRINT_ENABLED));
  os_SetFlagByte(OS_FLAGS_SHIFT,0);
   if(!prefill_ok||!mp_load(&mp,input,n)){mp_init(&mp);locked=true;strcpy(err,"Too complex: CLEAR to replace");}
- insert=false;
+ insert=false;editor_full=true;
  for(;;){
   uint24_t keycode;uint16_t tok;bool okop=true;
   editor_draw(title,err,insert);
-  keycode=native_read_key();tok=keycode&0xffff;
+  if(os_PushErrorHandler()){
+   native_cleanup_hook();strcpy(err,"Input interrupted");editor_full=true;continue;
+  }
+  keycode=native_read_key();os_PopErrorHandler();tok=keycode&0xffff;
+  if(native_menu_redraw)editor_full=true;
+  if(!keycode||keycode>=0x20000||native_last_os_key==k_Math||keycode==0x15C02)editor_full=true;
   if(keycode<0x10000){
    if(tok==k_Quit)break;
    if(tok==k_Enter){

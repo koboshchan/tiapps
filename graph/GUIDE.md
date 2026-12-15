@@ -42,4 +42,6 @@ cc tests/test_mp.c src/mp.c src/tokens.c src/expr.c -lm -o /tmp/test_mp
 The recorded model run covered 924,266 AddressSanitizer and UndefinedBehaviorSanitizer checks. An independent 12,000-case grammar and semantic round-trip suite also passed. Eight CEmu expression fixtures matched the native editor on noncursor pixels after alignment; cursor-blink reference pixels were excluded, so this is not a general pixel-perfect guarantee. The deepest legal tested expression fit within the 187-pixel viewport, so vertical scrolling was not exercised by that comparison.
 
 
-CEmu typing checks retained all 30 digits at about five keys per second. Faster input can lose keystrokes during redraw; physical-calculator typing speed has not been verified.
+CEmu typing checks retained all 30 digits at about five keys per second and 10 digits at six keys per second. Faster input can lose keystrokes during redraw; physical-calculator typing speed has not been verified.
+
+Editor redraw and input polish (canonical `cegraph` commit `c079414`) is documented in [docs/editor-polish-qa.md](docs/editor-polish-qa.md). It stages monochrome ink in RAM to write only changed LCD pixels, adds a transient GetCSC hook for idle cursor blink (restoring any inactive hook pointer and leaving active hooks untouched), and adds host incremental renderer checks in `tests/test_mprender.c` (5,276 comparisons) and fixed-origin CEmu comparison tooling in `tools/check_editor_pixels.py` (zero raw and zero noncursor differences across all eight fixtures; no ROM or native screenshots are included).

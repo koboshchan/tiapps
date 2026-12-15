@@ -7,9 +7,34 @@
 .type _native_read_key, @function
 _native_read_key:
  push ix
+ xor a, a
+ ld (_native_menu_redraw), a
  ld iy, 0xD00080
 .L.key:
+ ld a, (_native_menu_redraw)
+ or a, a
+ jr nz, .L.oldhook
+ ; Preserve any pre-existing GetCSC hook by leaving it entirely untouched.
+ bit 0, (iy+0x34)
+ jr nz, .L.oldhook
+ ld hl, (0xD025DE) ; inactive GetCSC hook pointer must also be restored
+ ld (_native_saved_csc_hook), hl
+ ld a, 1
+ ld (_native_owns_csc_hook), a
+ call _mp_cursor_start
+ ld iy, 0xD00080
+ ld hl, .L.idle_hook
+ call 0x0213E0 ; SetGetCSCHook (public CE equate)
+ call 0x020D8C ; GetKey, including OS shift/repeat processing
+ push af
+ call _native_cleanup_hook
+ call _mp_cursor_stop
+ ld iy, 0xD00080
+ pop af
+ jr .L.gotkey
+.L.oldhook:
  call 0x020D8C ; GetKey
+.L.gotkey:
  ld (_native_last_os_key), a
  call 0x0208BC ; PullDownChk
  jr c, .L.menu
@@ -51,7 +76,46 @@ _native_read_key:
  pop ix
  ret
 .L.menukey:
- ld hl, 0x20000
- ld l, a
+ ld a, 1
+ ld (_native_menu_redraw), a
+ jp .L.key
+
+
+; Community-documented GetCSC ABI: 1A before scan, 1B after, B=scancode.
+; Keep OS input processing unchanged. The hook is removed before PullDownChk
+; can enter a menu, and exists only while this program's C state is live.
+.L.idle_hook:
+ .db 0x83
+ cp a, 0x1B
+ ret nz
+ push af
+ push bc
+ push de
+ push hl
+ push ix
+ push iy
+ call _mp_cursor_tick
+ pop iy
  pop ix
+ pop hl
+ pop de
+ pop bc
+ pop af
+ ld a, b
+ cp a, 0xFF ; NZ, with the original scancode still in A
+ ret
+
+.section .text._native_cleanup_hook
+.global _native_cleanup_hook
+.type _native_cleanup_hook, @function
+_native_cleanup_hook:
+ ld a, (_native_owns_csc_hook)
+ or a, a
+ ret z
+ ld iy, 0xD00080
+ call 0x0213E4 ; ClrGetKeyHook (GetCSC, not RawKey)
+ ld hl, (_native_saved_csc_hook)
+ ld (0xD025DE), hl
+ xor a, a
+ ld (_native_owns_csc_hook), a
  ret
