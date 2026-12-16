@@ -385,8 +385,17 @@ static void code_progress_cb(uint8_t pct,void *user) {
 static bool redeem_note_screen(uint8_t *selected_out) {
     char code[9]={0},msg1[52]="",msg2[52]="";
     unsigned len=0;
-    uint8_t sh=ti_Open("ULSTATE","r");
-    if(sh){strcpy(msg2,"Uplink Wi-Fi link ready");ti_Close(sh);}
+    if(!uplink_is_loaded()) {
+        strcpy(msg1,"Missing UPLNKLIB.8xv library.");
+        strcpy(msg2,"Open CE Notes from UPLINK Wi-Fi.");
+        while(kb_AnyKey())kb_Scan();
+        draw_code_screen(code,0,msg1,msg2,-1);
+        for(;;){kb_Scan();if(kb_Data[6]&kb_Clear){while(kb_AnyKey())kb_Scan();return false;}}
+    }
+    {
+        uint8_t sh=ti_Open("ULSTATE","r");
+        if(sh){strcpy(msg2,"Uplink Wi-Fi link ready");ti_Close(sh);}
+    }
     while(kb_AnyKey())kb_Scan();
     draw_code_screen(code,len,msg1,msg2,-1);
     for(;;) {
@@ -407,7 +416,7 @@ static bool redeem_note_screen(uint8_t *selected_out) {
             continue;
         }
         if(kb_Data[6]&kb_Enter) {
-            uplink_ctx_t ul;
+            static uplink_ctx_t ul;
             static char vars[34][9];
             unsigned var_count=0,i,j;
             char title[21]={0};
@@ -456,6 +465,18 @@ int main(void) {
     scan_notes();
     /* Do not treat the shell's launch key as an app command. */
     do { kb_Scan(); } while(kb_AnyKey());
+#ifdef __ez80__
+    if(uplink_is_loaded()) {
+        char launch_verb[16]={0};
+        if(uplink_take_launch_action("CENOTES",launch_verb)&&!strcmp(launch_verb,"redeem")) {
+            if(redeem_note_screen(&selected)&&count&&load_note(selected)) {
+                viewing=true;
+            } else {
+                display_end();gfx_End();return 0;
+            }
+        }
+    }
+#endif
     while(true) {
         int maxy=doc_height>VIEW_H?doc_height-VIEW_H:0,maxx=doc_width>312?doc_width-312:0;
         if(dirty){if(viewing)render_note(selected);else menu(selected);dirty=false;}
