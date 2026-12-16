@@ -15,6 +15,9 @@
 #include "scroll.h"
 #include "display.h"
 #include "cozette.h"
+#ifdef __ez80__
+#include <uplink.h>
+#endif
 
 #define MAX_NOTES 64
 #define MAX_CHUNKS 32
@@ -327,11 +330,124 @@ static void menu(uint8_t selected) {
         ui_text(284,y,number,MUTED,false);
     }
     box(0,220,312,20,CODEBG);
-    ui_text(10,223,"ENTER read    CLEAR quit",MUTED,false);
+    ui_text(10,223,"ENTER read  2ND code  CLEAR quit",MUTED,false);
     snprintf(number,sizeof(number),"%u notes",(unsigned int)count);
     ui_text(258,223,number,ACCENT,false);
     display_present();
 }
+
+#ifdef __ez80__
+static int scan_digit_key(void) {
+    if(kb_Data[3]&kb_0)return '0';
+    if(kb_Data[3]&kb_1)return '1';
+    if(kb_Data[4]&kb_2)return '2';
+    if(kb_Data[5]&kb_3)return '3';
+    if(kb_Data[3]&kb_4)return '4';
+    if(kb_Data[4]&kb_5)return '5';
+    if(kb_Data[5]&kb_6)return '6';
+    if(kb_Data[3]&kb_7)return '7';
+    if(kb_Data[4]&kb_8)return '8';
+    if(kb_Data[5]&kb_9)return '9';
+    return -1;
+}
+
+static void draw_code_screen(const char *code,unsigned len,const char *msg1,const char *msg2,int pct) {
+    char slots[18];unsigned i,si=0;
+    header("CE NOTES","UPLINK");
+    ui_text(14,50,"Enter 8-digit note code:",MUTED,false);
+    box(14,72,184,32,CODEBG);
+    box(14,72,3,32,ACCENT);
+    for(i=0;i<8;i++) {
+        if(i==4){slots[si++]=' ';slots[si++]=' ';}
+        slots[si++]=i<len?code[i]:'_';
+        if(i<7&&i!=3)slots[si++]=' ';
+    }
+    slots[si]=0;
+    ui_text(28,82,slots,INK,true);
+    if(pct>=0) {
+        int fill=(280*pct)/100;
+        box(14,122,284,12,RULE);
+        box(16,124,280,8,PAPER);
+        if(fill>0)box(16,124,fill,8,ACCENT);
+    }
+    if(msg1&&msg1[0])ui_text(14,144,msg1,INK,false);
+    if(msg2&&msg2[0])ui_text(14,162,msg2,MUTED,false);
+    box(0,220,312,20,CODEBG);
+    ui_text(10,223,"0-9 digits  DEL back  ENTER get  CLEAR back",MUTED,false);
+    display_present();
+    gfx_BlitScreen();
+}
+
+static void code_progress_cb(uint8_t pct,void *user) {
+    draw_code_screen((const char*)user,8,"Downloading note from Uplink...","CLEAR cancels",(int)pct);
+}
+
+static bool redeem_note_screen(uint8_t *selected_out) {
+    char code[9]={0},msg1[52]="",msg2[52]="";
+    unsigned len=0;
+    uint8_t sh=ti_Open("ULSTATE","r");
+    if(sh){strcpy(msg2,"Uplink Wi-Fi link ready");ti_Close(sh);}
+    while(kb_AnyKey())kb_Scan();
+    draw_code_screen(code,len,msg1,msg2,-1);
+    for(;;) {
+        int d;
+        kb_Scan();
+        if(kb_Data[6]&kb_Clear){while(kb_AnyKey())kb_Scan();return false;}
+        if((kb_Data[1]&kb_Del)&&len>0) {
+            code[--len]=0;msg1[0]=0;
+            draw_code_screen(code,len,msg1,msg2,-1);
+            while(kb_AnyKey())kb_Scan();
+            continue;
+        }
+        d=scan_digit_key();
+        if(d>=0&&len<8) {
+            code[len++]=(char)d;code[len]=0;msg1[0]=0;
+            draw_code_screen(code,len,msg1,msg2,-1);
+            while(kb_AnyKey())kb_Scan();
+            continue;
+        }
+        if(kb_Data[6]&kb_Enter) {
+            uplink_ctx_t ul;
+            static char vars[34][9];
+            unsigned var_count=0,i,j;
+            char title[21]={0};
+            int rc;
+            while(kb_AnyKey())kb_Scan();
+            if(!uplink_valid_drop_code(code)) {
+                strcpy(msg1,"Enter all 8 numeric digits (0-9).");
+                draw_code_screen(code,len,msg1,msg2,-1);
+                continue;
+            }
+            draw_code_screen(code,len,"Connecting to Uplink...","",0);
+            rc=uplink_open(&ul);
+            if(rc!=UPLINK_OK) {
+                strncpy(msg1,uplink_last_error(&ul),sizeof(msg1)-1);msg1[sizeof(msg1)-1]=0;
+                strcpy(msg2,"Connect Wi-Fi in UPLINK first.");
+                draw_code_screen(code,len,msg1,msg2,-1);
+                continue;
+            }
+            rc=uplink_redeem_code(&ul,code,vars,34,&var_count,title,code_progress_cb,code);
+            uplink_close(&ul);
+            if(rc==UPLINK_OK) {
+                scan_notes();
+                for(i=0;i<var_count;i++) {
+                    if(vars[i][0]=='N') {
+                        for(j=0;j<count;j++) {
+                            if(!strcmp(notes[j].name,vars[i])){*selected_out=(uint8_t)j;return true;}
+                        }
+                    }
+                }
+                return true;
+            }
+            if(rc==UPLINK_ERR_HTTP&&ul.last_http==404)strcpy(msg1,"Code not found or expired.");
+            else if(rc==UPLINK_ERR_HTTP&&ul.last_http==429)strcpy(msg1,"Too many attempts. Wait 5 min.");
+            else {strncpy(msg1,uplink_last_error(&ul),sizeof(msg1)-1);msg1[sizeof(msg1)-1]=0;}
+            snprintf(msg2,sizeof(msg2),"Redeem failed (%d)",rc);
+            draw_code_screen(code,len,msg1,msg2,-1);
+        }
+    }
+}
+#endif
 int main(void) {
     uint8_t selected=0;
     bool viewing=false,dirty=true;
@@ -370,6 +486,15 @@ int main(void) {
         } else {
             if(count&&(kb_Data[7]&kb_Down)){selected=(selected+1)%count;dirty=true;delay(140);}
             if(count&&(kb_Data[7]&kb_Up)){selected=selected?selected-1:count-1;dirty=true;delay(140);}
+#ifdef __ez80__
+            if(kb_Data[1]&kb_2nd) {
+                if(redeem_note_screen(&selected)&&count&&load_note(selected)) {
+                    viewing=true;arrows.keys=pages.keys=0;
+                }
+                dirty=true;
+                continue;
+            }
+#endif
             if(count&&(kb_Data[6]&kb_Enter)) {
                 header("OPENING NOTE",NULL);display_present();
                 if(load_note(selected)){viewing=true;dirty=true;arrows.keys=pages.keys=0;}
